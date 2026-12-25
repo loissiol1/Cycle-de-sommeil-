@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculateur de Cycles de Sommeil</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        night: {
+                            900: '#0B0F19',
+                            800: '#111827',
+                            700: '#1F2937',
+                            card: 'rgba(17, 24, 39, 0.7)',
+                        },
+                        dream: {
+                            cyan: '#38BDF8',
+                            purple: '#A855F7',
+                            indigo: '#6366F1',
+                            emerald: '#34D399',
+                            amber: '#FBBF24'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #060913;
+            color: #F3F4F6;
+            overflow-x: hidden;
+        }
+
+        /* Continuous subtle night stars glowing background */
+        .stars-bg {
+            background-image: 
+                radial-gradient(2px 2px at 20px 30px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.8), rgba(0,0,0,0)),
+                radial-gradient(1px 1px at 90px 40px, #ffffff, rgba(0,0,0,0)),
+                radial-gradient(2px 2px at 160px 120px, rgba(255,255,255,0.9), rgba(0,0,0,0)),
+                radial-gradient(1.5px 1.5px at 230px 190px, rgba(255,255,255,0.7), rgba(0,0,0,0));
+            background-repeat: repeat;
+            background-size: 300px 300px;
+        }
+
+        .glass-card {
+            background: rgba(17, 24, 39, 0.65);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card-hover:hover {
+            border-color: rgba(168, 85, 247, 0.4);
+            box-shadow: 0 10px 30px -10px rgba(168, 85, 247, 0.2);
+        }
+
+        /* Custom glow effects */
+        .glow-purple {
+            box-shadow: 0 0 40px -10px rgba(168, 85, 247, 0.35);
+        }
+        
+        .glow-emerald {
+            box-shadow: 0 0 25px -5px rgba(52, 211, 153, 0.4);
+        }
+
+        /* Hide scrollbar for clean UI */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="stars-bg min-h-screen flex flex-col justify-between selection:bg-purple-500 selection:text-white">
+
+    <!-- Ambient Lighting Orbs -->
+    <div class="fixed top-[-10%] left-[-10%] w-[45vw] h-[45vw] rounded-full bg-indigo-900/20 blur-[120px] pointer-events-none"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-[45vw] h-[45vw] rounded-full bg-purple-900/20 blur-[120px] pointer-events-none"></div>
+
+    <!-- Main Container -->
+    <div class="relative z-10 max-w-4xl mx-auto px-4 py-8 w-full">
+        
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-purple-950/60 border border-purple-500/30 text-purple-300 text-xs font-medium mb-3 backdrop-blur-md">
+                <svg class="w-4 h-4 text-purple-400 animate-pulse" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"></path>
+                </svg>
+                Optimiseur de réveil & récurrence de sommeil
+            </div>
+            <h1 class="text-3xl md:text-5xl font-extrabold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-blue-200 via-purple-200 to-indigo-100 mb-2">
+                Calculateur de Cycles de Sommeil
+            </h1>
+            <p class="text-slate-400 text-sm md:text-base max-w-lg mx-auto">
+                Réveillez-vous en pleine forme en vous réveillant entre deux cycles de 90 minutes.
+            </p>
+        </header>
+
+        <!-- Mode Selector Tabs -->
+        <div class="flex justify-center mb-6">
+            <div class="glass-card p-1.5 rounded-2xl flex max-w-md w-full text-sm font-medium gap-1">
+                <button id="tab-bedtime" onclick="setMode('bedtime')" class="flex-1 py-2.5 px-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    Je me couche à...
+                </button>
+                <button id="tab-wakeup" onclick="setMode('wakeup')" class="flex-1 py-2.5 px-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 text-slate-400 hover:text-slate-200 hover:bg-slate-800/50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                    Je veux me réveiller à...
+                </button>
+            </div>
+        </div>
+
+        <!-- Input Section Card -->
+        <div class="glass-card rounded-3xl p-6 md:p-8 mb-8 shadow-2xl relative overflow-hidden">
+            <!-- Glow Accent -->
+            <div class="absolute -top-12 -right-12 w-40 h-40 bg-purple-500/10 rounded-full blur-2xl pointer-events-none"></div>
+
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+                <!-- Time Selector -->
+                <div class="md:col-span-7 flex flex-col gap-3">
+                    <label id="input-label" for="time-input" class="text-sm font-semibold text-slate-300 flex items-center gap-2">
+                        <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                        Heure d'endormissement prévue :
+                    </label>
+
+                    <div class="flex items-center gap-3">
+                        <input type="time" id="time-input" class="bg-slate-900/90 border border-slate-700/80 text-3xl font-bold text-white rounded-2xl px-5 py-3 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all tracking-wider shadow-inner flex-grow cursor-pointer" onchange="calculateCycles()">
+
+                        <button id="btn-now" onclick="setCurrentTime()" class="bg-purple-950/80 hover:bg-purple-900/90 text-purple-200 border border-purple-500/30 font-semibold px-4 py-4 rounded-2xl transition-all duration-200 text-xs md:text-sm flex flex-col items-center justify-center gap-1 shrink-0 active:scale-95 shadow-md">
+                            <span class="text-lg">🌙</span>
+                            <span>Maintenant</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Parameters (Latency + Cycle Length) -->
+                <div class="md:col-span-5 bg-slate-900/50 p-4 rounded-2xl border border-slate-800 flex flex-col gap-3">
+                    <!-- Latency -->
+                    <div>
+                        <div class="flex justify-between items-center text-xs font-medium mb-1.5">
+                            <span class="text-slate-400 flex items-center gap-1.5">
+                                <svg class="w-3.5 h-3.5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                                Temps pour s'endormir :
+                            </span>
+                            <span id="latency-val" class="text-purple-300 font-bold bg-purple-900/40 px-2 py-0.5 rounded-full border border-purple-500/20">20 min</span>
+                        </div>
+                        <div class="flex gap-1.5">
+                            <button onclick="setLatency(10)" class="lat-btn flex-1 py-1.5 text-xs rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:bg-purple-900/40 transition">10m</button>
+                            <button onclick="setLatency(15)" class="lat-btn flex-1 py-1.5 text-xs rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:bg-purple-900/40 transition">15m</button>
+                            <button onclick="setLatency(20)" class="lat-btn active flex-1 py-1.5 text-xs rounded-lg border border-purple-500 bg-purple-600 text-white font-bold transition">20m</button>
+                            <button onclick="setLatency(25)" class="lat-btn flex-1 py-1.5 text-xs rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:bg-purple-900/40 transition">25m</button>
+                        </div>
+                    </div>
+
+                    <!-- Cycle duration note -->
+                    <div class="pt-2 border-t border-slate-800/80 text-[11px] text-slate-400 flex justify-between items-center">
+                        <span>Durée standard d'un cycle :</span>
+                        <span class="text-indigo-300 font-semibold">90 minutes</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Title -->
+        <div class="flex items-center justify-between mb-4 px-1">
+            <h2 id="results-heading" class="text-xl font-bold text-slate-200 flex items-center gap-2">
+                <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                Heures de réveil conseillées
+            </h2>
+            <span class="text-xs text-slate-400 bg-slate-800/80 px-2.5 py-1 rounded-full border border-slate-700/50">
+                🎯 Réveil en fin de cycle NREM / REM
+            </span>
+        </div>
+
+        <!-- Cycle Cards Container -->
+        <div id="cards-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-10">
+            <!-- Dynamically filled by Javascript -->
+        </div>
+
+        <!-- Optimal Sleep Recommendation Banner -->
+        <div class="glass-card rounded-2xl p-5 border-l-4 border-l-dream-emerald mb-10 flex flex-col md:flex-row items-center gap-4 bg-gradient-to-r from-emerald-950/20 via-slate-900/40 to-slate-900/40">
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 text-2xl border border-emerald-500/30">
+                💡
+            </div>
+            <div class="flex-grow text-center md:text-left">
+                <h3 class="font-bold text-slate-200 text-base mb-0.5">Le saviez-vous ? (Recommandation médicale)</h3>
+                <p class="text-xs md:text-sm text-slate-400 leading-relaxed">
+                    Un adulte moyen a besoin de <strong class="text-emerald-300 font-semibold">5 à 6 cycles de sommeil</strong> par nuit (soit entre <strong class="text-emerald-300 font-semibold">7h30 et 9h00</strong> de sommeil effectif). Se réveiller au milieu d'un cycle provoque la désagréable sensation de fatigue ("inertie du sommeil").
+                </p>
+            </div>
+        </div>
+
+        <!-- Educational / Explanation Section -->
+        <section class="glass-card rounded-3xl p-6 md:p-8 mb-8">
+            <h3 class="text-lg font-bold text-slate-200 mb-6 flex items-center gap-2.5">
+                <svg class="w-5 h-5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                Anatomie d'un cycle de sommeil (90 minutes)
+            </h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <!-- Phase 1 -->
+                <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-purple-400 uppercase tracking-wider">Phase 1</span>
+                        <span class="text-[11px] text-slate-500">~ 5-10 min</span>
+                    </div>
+                    <h4 class="font-bold text-slate-200 text-sm mb-1">Sommeil très léger</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">Transition du réveil au sommeil. La respiration et le rythme cardiaque ralentissent.</p>
+                </div>
+
+                <!-- Phase 2 -->
+                <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">Phase 2</span>
+                        <span class="text-[11px] text-slate-500">~ 45-50 min</span>
+                    </div>
+                    <h4 class="font-bold text-slate-200 text-sm mb-1">Sommeil léger</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">La température corporelle baisse et les muscles se détendent. Représente 50% de la nuit.</p>
+                </div>
+
+                <!-- Phase 3 -->
+                <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-blue-400 uppercase tracking-wider">Phase 3</span>
+                        <span class="text-[11px] text-slate-500">~ 20-25 min</span>
+                    </div>
+                    <h4 class="font-bold text-slate-200 text-sm mb-1">Sommeil profond</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">Phase de récupération physique majeure, réparation cellulaire et renforcement immunitaire.</p>
+                </div>
+
+                <!-- Phase REM -->
+                <div class="bg-slate-900/70 p-4 rounded-2xl border border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-bold text-pink-400 uppercase tracking-wider">Phase REM / MOR</span>
+                        <span class="text-[11px] text-slate-500">~ 10-15 min</span>
+                    </div>
+                    <h4 class="font-bold text-slate-200 text-sm mb-1">Sommeil paradoxal</h4>
+                    <p class="text-xs text-slate-400 leading-relaxed">Phase des rêves, consolidation de la mémoire et traitement des émotions.</p>
+                </div>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 transform translate-y-20 opacity-0 transition-all duration-300 glass-card bg-slate-900/90 border border-purple-500/40 text-slate-200 px-5 py-3 rounded-2xl shadow-2xl flex items-center gap-3 z-50">
+        <span class="text-xl">⏰</span>
+        <div class="text-xs md:text-sm font-medium" id="toast-msg">Heure copiée !</div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-slate-500 text-xs border-t border-slate-900">
+        <p>Calculateur de cycles de sommeil — Prenez soin de votre nuit ✨</p>
+    </footer>
+
+    <!-- Application Script -->
+    <script>
+        // Global State
+        let currentMode = 'bedtime'; // 'bedtime' (I go to sleep at...) or 'wakeup' (I want to wake up at...)
+        let latencyMinutes = 20; // Default 20 mins to fall asleep
+        const cycleLengthMinutes = 90; // Standard 90 min cycle
+
+        // Initialize on Load
+        window.onload = function() {
+            // Set default time to current time
+            setCurrentTime();
+        };
+
+        // Switch Mode (Bedtime or Wakeup)
+        function setMode(mode) {
+            currentMode = mode;
+            const tabBedtime = document.getElementById('tab-bedtime');
+            const tabWakeup = document.getElementById('tab-wakeup');
+            const inputLabel = document.getElementById('input-label');
+            const resultsHeading = document.getElementById('results-heading');
+
+            const activeClasses = "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg";
+            const inactiveClasses = "text-slate-400 hover:text-slate-200 hover:bg-slate-800/50";
+
+            if (mode === 'bedtime') {
+                tabBedtime.className = `flex-1 py-2.5 px-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${activeClasses}`;
+                tabWakeup.className = `flex-1 py-2.5 px-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${inactiveClasses}`;
+                inputLabel.innerHTML = `
+                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Heure à laquelle vous vous couchez :
+                `;
+                resultsHeading.innerHTML = `
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                    Heures de réveil conseillées
+                `;
+            } else {
+                tabWakeup.className = `flex-1 py-2.5 px-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${activeClasses}`;
+                tabBedtime.className = `flex-1 py-2.5 px-3 rounded-xl transition-all duration-300 flex items-center justify-center gap-2 ${inactiveClasses}`;
+                inputLabel.innerHTML = `
+                    <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                    Heure à laquelle vous voulez vous réveiller :
+                `;
+                resultsHeading.innerHTML = `
+                    <svg class="w-5 h-5 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path></svg>
+                    Heures d'endormissement conseillées
+                `;
+            }
+            calculateCycles();
+        }
+
+        // Set Current Time
+        function setCurrentTime() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('time-input').value = `${hours}:${minutes}`;
+            calculateCycles();
+        }
+
+        // Set Latency Time
+        function setLatency(mins) {
+            latencyMinutes = mins;
+            document.getElementById('latency-val').innerText = `${mins} min`;
+            
+            // Highlight active button
+            const buttons = document.querySelectorAll('.lat-btn');
+            buttons.forEach(btn => {
+                if (btn.innerText.includes(`${mins}m`)) {
+                    btn.className = "lat-btn active flex-1 py-1.5 text-xs rounded-lg border border-purple-500 bg-purple-600 text-white font-bold transition";
+                } else {
+                    btn.className = "lat-btn flex-1 py-1.5 text-xs rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:bg-purple-900/40 transition";
+                }
+            });
+
+            calculateCycles();
+        }
+
+        // Core Calculation Function
+        function calculateCycles() {
+            const timeValue = document.getElementById('time-input').value;
+            if (!timeValue) return;
+
+            const [hours, minutes] = timeValue.split(':').map(Number);
+            const container = document.getElementById('cards-container');
+            container.innerHTML = '';
+
+            const baseDate = new Date();
+            baseDate.setHours(hours, minutes, 0, 0);
+
+            // Cycles from 1 to 10
+            const cyclesCount = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+            cyclesCount.forEach(count => {
+                const targetDate = new Date(baseDate.getTime());
+                const totalSleepMinutes = count * cycleLengthMinutes;
+
+                if (currentMode === 'bedtime') {
+                    // Bedtime -> Add Latency + Sleep Duration
+                    targetDate.setMinutes(targetDate.getMinutes() + latencyMinutes + totalSleepMinutes);
+                } else {
+                    // Wakeup -> Subtract Sleep Duration + Latency
+                    targetDate.setMinutes(targetDate.getMinutes() - (totalSleepMinutes + latencyMinutes));
+                }
+
+                const formattedTime = formatTime(targetDate);
+                const sleepDurationFormatted = formatMinutes(totalSleepMinutes);
+                
+                // Determine Status & Badges
+                let statusText = "";
+                let statusColor = "";
+                let cardBorder = "border-slate-800/90";
+                let badgeHTML = "";
+
+                if (count === 5 || count === 6) {
+                    statusText = "Nuit idéale & complète (Recommandé)";
+                    statusColor = "text-emerald-400";
+                    cardBorder = "border-emerald-500/50 glow-emerald bg-slate-900/90";
+                    badgeHTML = `<span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">Optimal</span>`;
+                } else if (count === 4) {
+                    statusText = "Récupération correcte";
+                    statusColor = "text-purple-300";
+                    badgeHTML = `<span class="bg-purple-500/20 text-purple-300 border border-purple-500/30 text-[10px] font-medium px-2 py-0.5 rounded-full">Minimum</span>`;
+                } else if (count === 3) {
+                    statusText = "Sieste longue / Nuit courte";
+                    statusColor = "text-amber-300";
+                } else if (count >= 7) {
+                    statusText = "Très longue nuit / Ultra récupération";
+                    statusColor = "text-indigo-300";
+                } else {
+                    statusText = "Sieste / Récupération rapide";
+                    statusColor = "text-slate-400";
+                }
+
+                // Render Card
+                const card = document.createElement('div');
+                card.className = `glass-card glass-card-hover ${cardBorder} p-5 rounded-2xl transition-all duration-300 relative flex flex-col justify-between group`;
+                
+                card.innerHTML = `
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-400 flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full ${count >= 5 && count <= 6 ? 'bg-emerald-400' : (count >= 4 ? 'bg-purple-400' : 'bg-slate-500')}"></span>
+                                ${count} ${count > 1 ? 'cycles' : 'cycle'}
+                            </span>
+                            ${badgeHTML}
+                        </div>
+
+                        <div class="text-3xl font-extrabold text-white tracking-tight my-1 flex items-baseline gap-2">
+                            ${formattedTime}
+                        </div>
+
+                        <div class="text-xs ${statusColor} font-medium mb-3">
+                            ${statusText}
+                        </div>
+                    </div>
+
+                    <div class="pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+                        <span class="flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                            ${sleepDurationFormatted} de sommeil
+                        </span>
+                        
+                        <button onclick="copyTime('${formattedTime}', ${count})" class="opacity-80 group-hover:opacity-100 bg-slate-800 hover:bg-purple-900/50 hover:text-purple-300 text-slate-300 p-2 rounded-xl transition duration-200" title="Copier l'heure" aria-label="Copier l'heure">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        // Helper: Format Date to HH:MM
+        function formatTime(date) {
+            const h = String(date.getHours()).padStart(2, '0');
+            const m = String(date.getMinutes()).padStart(2, '0');
+            return `${h}:${m}`;
+        }
+
+        // Helper: Format Minutes to Xh Ymin
+        function formatMinutes(totalMins) {
+            const h = Math.floor(totalMins / 60);
+            const m = totalMins % 60;
+            return m > 0 ? `${h}h${m}` : `${h}h00`;
+        }
+
+        // Toast Helper
+        function copyTime(time, cycles) {
+            const textToCopy = `Heure suggérée (${cycles} cycles) : ${time}`;
+            
+            // Clipboard Fallback Safe Method
+            const tempInput = document.createElement("input");
+            tempInput.value = time;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            showToast(`Heure ${time} copiée ! (${cycles} cycles)`);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toast-msg');
+            toastMsg.innerText = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
